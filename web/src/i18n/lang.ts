@@ -15,6 +15,7 @@
  * visit follows the browser: Turkish if the browser prefers it, else English.
  */
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { track } from '../lib/track';
 
 export type Lang = 'en' | 'tr';
 export const LANGS: readonly Lang[] = ['en', 'tr'];
@@ -106,6 +107,7 @@ export function LangProvider({ children, initial }: { children: ReactNode; initi
   }, [lang]);
 
   const setLang = useCallback((next: Lang) => {
+    if (next !== current) track('lang_switch', { to: next });
     current = next;
     applyDocumentLang(next);
     try {

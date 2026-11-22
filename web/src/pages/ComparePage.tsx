@@ -14,6 +14,7 @@ import { ALL_LOADING, compareStates } from '../lib/compare';
 import { formatDuration, topicLabel } from '../lib/format';
 import { submitOnModEnter } from '../lib/modEnter';
 import { useSessionState } from '../lib/sessionStore';
+import { trackRun } from '../lib/trackRun';
 import { useRequest, type RequestFn } from '../lib/useRequest';
 import { usePublicDemo } from '../public/context';
 import { TopicFields } from './TopicFields';
@@ -62,7 +63,7 @@ export default function ComparePage() {
   // One call: the API runs the three systems concurrently and returns them together.
   const compare = useCallback<RequestFn<CompareRequest, CompareRunData>>(
     async (request, signal) => {
-      const result = await api.compare(request, signal);
+      const result = await trackRun('compare', api.mode === 'live', () => api.compare(request, signal));
       record({
         id: result.correlationId,
         kind: 'compare',

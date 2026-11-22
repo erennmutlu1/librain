@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/lang';
+import { track } from '../lib/track';
 import { text } from './CopyText.i18n';
 import { Icon } from './Icon';
 import styles from './CopyText.module.css';
@@ -40,6 +41,7 @@ export function CopyText({ value, label }: { value: string; label: string }) {
 
   const onCopy = async () => {
     const ok = await copy(value);
+    if (ok) track('lb_share', { what: 'run_id' });
     setState(ok ? 'copied' : 'failed');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('idle'), 1800);

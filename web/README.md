@@ -126,6 +126,11 @@ cancels any running request, clears every result and remounts the screen.
 - **History** is this browser only: the live client saves each successful
   Ask, Discover and Compare run to `localStorage` (the last 50), and History
   reads that store. `/api/runs` is never called.
+- **Visit counts**: on https://librain.erenmutlu.me only, anonymous counts
+  of screens, features and runs (never typed text or keys) go to the owner's
+  counter on erenmutlu.me, as that site's own do; nothing with Global Privacy
+  Control or Do Not Track, from an automated browser or from any other host.
+  The footer links to the privacy page. Wire format: [TRACKING.md](TRACKING.md).
 - **Deep links**: every build also writes `dist/404.html` (a copy of
   `index.html`), so GitHub Pages serves the app for `/explore/F2` and the
   router takes over.
@@ -138,6 +143,7 @@ cancels any running request, clears every result and remounts the screen.
 | `VITE_API_PROXY_TARGET` | `http://localhost:5000` | Dev-server proxy target for real mode. |
 | `VITE_API_BASE_URL` | empty (same origin) | API origin for builds served apart from the API (needs CORS on the API). |
 | `VITE_PUBLIC_DEMO` | unset | `true` makes the public build above (Recorded/Live switch, visitor keys, read-only). `VITE_USE_MOCKS` is then ignored. |
+| `VITE_TRACK_URL` | `https://www.erenmutlu.me/api/e/` | Where the public build's visit counts go (TRACKING.md). Only `https://librain.erenmutlu.me` reports, or `npm run dev` with `?track=force`. |
 
 See `.env.example`.
 

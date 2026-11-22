@@ -370,6 +370,13 @@ function SiteFooter({ publicBuild }: { publicBuild: boolean }) {
           {t.footer.legalBefore}
           <ExternalLink href={`${REPO_URL}/blob/main/LICENSE`}>{t.footer.licence}</ExternalLink>
           {t.footer.legalAfter}
+          {publicBuild ? (
+            <>
+              {' '}
+              {t.footer.counts}
+              <ExternalLink href={t.footer.privacyUrl}>{t.footer.privacy}</ExternalLink>
+            </>
+          ) : null}
         </p>
       </div>
     </footer>

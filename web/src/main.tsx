@@ -5,6 +5,7 @@ import { loadApi } from './api';
 import { API_BASE_URL } from './api/config';
 import { createDefaultRunStore } from './history/runStore';
 import { LangProvider } from './i18n/lang';
+import { startTracking } from './lib/track';
 import './styles/tokens.css';
 import './styles/base.css';
 
@@ -23,6 +24,8 @@ function startFailed(error: unknown) {
 // and drop this branch from the owner's builds. Through the imported constant
 // the dynamic import survives and splits the owner's bundle into extra chunks.
 if (import.meta.env.VITE_PUBLIC_DEMO === 'true') {
+  // Before the router reads the address: the visit's source, and the short ?s= / ?ref= tags out of the URL.
+  startTracking();
   Promise.all([import('./public/PublicApp'), import('./public/clients')]).then(([{ PublicApp }, { createPublicClients }]) => {
     root.render(
       <StrictMode>

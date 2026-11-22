@@ -33,6 +33,7 @@ import {
 import { useExploreData } from '../explore/useDiscoveries';
 import { featuredPath } from '../featured/manifest';
 import { useLang, useT } from '../i18n/lang';
+import { track } from '../lib/track';
 import { exploreText } from './ExplorePage.i18n';
 import styles from './ExplorePage.module.css';
 
@@ -144,6 +145,15 @@ function Toolbar({
   );
 }
 
+/** What a change to the filters says to the visit counts (lib/track.ts): the control and a short value, never the search text. */
+function trackFilters(patch: Record<string, string | null>) {
+  if (patch.q) track('lb_explore', { action: 'search' }, { once: 'explore-search' });
+  if ('sort' in patch) track('lb_explore', { action: 'sort', value: patch.sort ?? 'rating' });
+  // A filter applied: a category (D, F …), Saved, or All (the All chip, "Show all"). Turning Saved off is not one.
+  if (patch.saved) track('lb_explore', { action: 'filter', value: 'saved' });
+  else if ('cat' in patch) track('lb_explore', { action: 'filter', value: patch.cat ? patch.cat.toUpperCase() : 'all' });
+}
+
 function ExploreBody({ data }: { data: ExploreData }) {
   const t = useT(exploreText);
   const { lang } = useLang();
@@ -160,6 +170,7 @@ function ExploreBody({ data }: { data: ExploreData }) {
   const view = params.get('view') === 'list' ? 'list' : 'grid';
 
   const update = (patch: Record<string, string | null>) => {
+    trackFilters(patch);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);

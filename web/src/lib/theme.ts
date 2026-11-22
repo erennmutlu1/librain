@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { track } from './track';
 
 /*
  * The colour theme: light by default, dark when the visitor picks it (the
@@ -23,6 +24,7 @@ export function getTheme(): Theme {
 }
 
 export function setTheme(theme: Theme): void {
+  if (theme !== getTheme()) track('theme_switch', { to: theme });
   const root = document.documentElement;
   if (theme === 'dark') root.dataset.theme = 'dark';
   else delete root.dataset.theme;

@@ -33,6 +33,7 @@ import { topicLabel } from '../lib/format';
 import { useLoadedPaperIndex } from '../lib/papers';
 import { discoverPath } from '../lib/remix';
 import { useSessionState } from '../lib/sessionStore';
+import { track } from '../lib/track';
 import { basisMeta } from '../lib/vocabulary';
 import { text } from './ExploreDetailPage.i18n';
 import styles from './ExploreDetailPage.module.css';
@@ -80,6 +81,7 @@ function CopyLinkButton({ path }: { path: string }) {
         className="btn"
         onClick={async () => {
           const ok = await copyText(`${window.location.origin}${path}`);
+          if (ok) track('lb_share', { what: 'link' });
           setState(ok ? 'copied' : 'failed');
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setState('idle'), 2000);

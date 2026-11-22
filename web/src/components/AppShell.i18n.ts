@@ -58,6 +58,10 @@ export const text = strings({
       legalBefore: 'Open source under the ',
       licence: 'MIT licence',
       legalAfter: ', provided as is.',
+      counts: 'Anonymous visit counts · ',
+      privacy: 'privacy',
+      // What the public demo's visit counts collect (lib/track.ts), on the owner's site.
+      privacyUrl: 'https://www.erenmutlu.me/privacy/',
     },
   },
   tr: {
@@ -114,6 +118,9 @@ export const text = strings({
       legalBefore: '',
       licence: 'MIT lisansıyla',
       legalAfter: ' açık kaynaktır ve olduğu gibi sunulur.',
+      counts: 'Anonim ziyaret sayımı · ',
+      privacy: 'gizlilik',
+      privacyUrl: 'https://www.erenmutlu.me/tr/gizlilik/',
     },
   },
 });

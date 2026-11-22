@@ -15,6 +15,7 @@ import { topicLabel } from '../lib/format';
 import { submitOnModEnter } from '../lib/modEnter';
 import { useSessionState } from '../lib/sessionStore';
 import { DISCOVER_STAGES } from '../lib/stages';
+import { trackNoRecording, trackRun } from '../lib/trackRun';
 import { useRequest, type RequestFn } from '../lib/useRequest';
 import { usePublicDemo } from '../public/context';
 import { RecordedIndex } from './RecordedIndex';
@@ -105,7 +106,7 @@ export default function DiscoverPage() {
 
   const discover = useCallback<RequestFn<DiscoverRequest, DiscoverRunData>>(
     async (request, signal, onProgress) => {
-      const result = await api.discoverStream(request, onProgress, signal);
+      const result = await trackRun('discover', api.mode === 'live', () => api.discoverStream(request, onProgress, signal));
       record({
         id: result.correlationId,
         kind: 'discover',
@@ -142,6 +143,7 @@ export default function DiscoverPage() {
     // The public Recorded mode never substitutes a run: say so here instead of starting one.
     if (recordedOnly && api.mock && !api.mock.matchDiscover(request).matched) {
       setNoRecording((n) => ({ key: formKey(form), tick: (n?.tick ?? 0) + 1 }));
+      trackNoRecording('discover');
       return;
     }
     setNoRecording(null);

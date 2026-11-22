@@ -1,5 +1,11 @@
+import { track, type ShareWhat } from './track';
+
+const SHARED_AS: Record<string, ShareWhat> = { 'text/markdown': 'markdown', 'application/json': 'json', 'text/csv': 'csv' };
+
 /** Triggers a client-side download of `text`. */
 export function downloadText(filename: string, text: string, mime: string): void {
+  const what = SHARED_AS[mime];
+  if (what) track('lb_share', { what });
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

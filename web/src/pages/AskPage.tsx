@@ -14,6 +14,7 @@ import { formatCount } from '../lib/format';
 import { submitOnModEnter } from '../lib/modEnter';
 import { useSessionState } from '../lib/sessionStore';
 import { QUERY_STAGES } from '../lib/stages';
+import { trackNoRecording, trackRun } from '../lib/trackRun';
 import { useRequest, type RequestFn } from '../lib/useRequest';
 import { usePublicDemo } from '../public/context';
 import { text } from './AskPage.i18n';
@@ -73,7 +74,7 @@ export default function AskPage() {
 
   const ask = useCallback<RequestFn<QueryRequest, AskRunData>>(
     async (request, signal, onProgress) => {
-      const result = await api.queryStream(request, onProgress, signal);
+      const result = await trackRun('ask', api.mode === 'live', () => api.queryStream(request, onProgress, signal));
       record({
         id: result.correlationId,
         kind: 'query',
@@ -104,6 +105,7 @@ export default function AskPage() {
     setFormError(null);
     if (noRecordings && !isRecorded(request)) {
       setNoRecording((n) => ({ query: form.query, tick: (n?.tick ?? 0) + 1 }));
+      trackNoRecording('ask');
       return;
     }
     setNoRecording(null);

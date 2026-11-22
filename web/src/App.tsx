@@ -7,6 +7,7 @@ import { SkeletonLines } from './components/States';
 import { RunStoreProvider } from './history/context';
 import type { RunStore } from './history/runStore';
 import { useT } from './i18n/lang';
+import { trackView } from './lib/track';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { text } from './App.i18n';
 
@@ -66,6 +67,8 @@ function DocumentTitle() {
   useEffect(() => {
     document.title = documentTitle(pathname, t);
   }, [pathname, t]);
+  // The public demo's visit counts (lib/track.ts): which screen, never the query string.
+  useEffect(() => trackView(pathname), [pathname]);
   return null;
 }
 

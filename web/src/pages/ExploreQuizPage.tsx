@@ -11,6 +11,7 @@ import { useExploreData } from '../explore/useDiscoveries';
 import { fmtInt } from '../explore/fmt';
 import { useLang, useT } from '../i18n/lang';
 import { formatPercent, topicLabel } from '../lib/format';
+import { track } from '../lib/track';
 import { STATUS_ORDER, statusMeta } from '../lib/vocabulary';
 import { quizText } from './ExploreQuizPage.i18n';
 import styles from './ExploreQuizPage.module.css';
@@ -174,6 +175,8 @@ function QuizBody({ data }: { data: ExploreData }) {
 
   const answer = (status: ClaimStatus) => {
     if (!current || answers[index]) return;
+    // The sentence as a short id (D1.2 → D1-2), whether the guess was right; never the sentence.
+    track('lb_quiz', { right: status === current.status, item: current.qid.replace('.', '-') });
     setAnswers((a) => a.map((x, i) => (i === index ? status : x)));
     setScore((s) => {
       const next = recordAnswer(s.score, status === current.status);

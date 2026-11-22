@@ -7,6 +7,7 @@ import { explorePath } from '../../explore/manifests';
 import { pickSurprise, type Discovery, type ExploreData } from '../../explore/model';
 import { formatRating, RATING_WEIGHTS, type NoveltyRange } from '../../explore/rating';
 import { useLang, useT } from '../../i18n/lang';
+import { track } from '../../lib/track';
 import { riskBand } from '../../lib/scoreItems';
 import { Icon, StatusIcon } from '../Icon';
 import { SkeletonLines } from '../States';
@@ -199,7 +200,9 @@ export function ExploreTabs({ data, currentId }: { data?: ExploreData; currentId
         disabled={!data}
         onClick={() => {
           const d = data ? pickSurprise(data.discoveries, currentId) : undefined;
-          if (d) void navigate(explorePath(d.id));
+          if (!d) return;
+          track('lb_explore', { action: 'shuffle', value: d.id });
+          void navigate(explorePath(d.id));
         }}
       >
         <Icon name="shuffle" size={14} /> {t.surprise}
@@ -238,7 +241,11 @@ export function RatingExplainer({
         className="btn btn-quiet btn-sm"
         aria-expanded={open}
         aria-controls={`${uid}-panel`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          // Explore has no pages of results: `page` is the one panel it opens in place.
+          if (!open) track('lb_explore', { action: 'page', value: 'ratings' });
+          setOpen((o) => !o);
+        }}
       >
         <Icon name="question" size={14} /> {t.howRatingsWork}
       </button>
