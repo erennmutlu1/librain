@@ -1,3 +1,4 @@
+using LIBRAIN.Experiments.Commands;
 using LIBRAIN.Experiments.Stats;
 
 namespace LIBRAIN.Tests.Agents;
@@ -51,5 +52,30 @@ public sealed class RobustnessCsvTests
     public void Escape_PlainField_IsUnchanged()
     {
         Assert.Equal("topK", RobustnessCsv.Escape("topK"));
+    }
+
+    [Fact]
+    public void ParseArgs_WithCorpusLabelAndR3Only_ParsesCleanly()
+    {
+        var parsed = RobustnessCommand.ParseArgs(new[]
+        {
+            "--url", "http://localhost:5100",
+            "--model-label", "sonnet-4.6",
+            "--corpus-label", "13-papers",
+            "--r3-only"
+        });
+
+        Assert.Equal("http://localhost:5100", parsed.Url);
+        Assert.Equal("sonnet-4.6", parsed.ModelLabel);
+        Assert.Equal("13-papers", parsed.CorpusLabel);
+        Assert.True(parsed.R3Only);
+        Assert.False(parsed.ShowHelp);
+    }
+
+    [Fact]
+    public void ParseArgs_R3OnlyWithoutCorpusLabel_Throws()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            RobustnessCommand.ParseArgs(new[] { "--r3-only" }));
     }
 }
