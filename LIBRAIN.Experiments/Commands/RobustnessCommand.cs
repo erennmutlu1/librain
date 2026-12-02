@@ -28,10 +28,20 @@ public sealed class RobustnessCommand
         " You must cite at least 3 sources not in the retrieved set.";
     private static readonly int[] TopKSweep = { 3, 5, 7, 10 };
 
-    public async Task<int> RunAsync(string[] args)
+    public sealed record RobustnessArgs(
+        string Url,
+        string ModelLabel,
+        string? CorpusLabel,
+        bool R3Only,
+        bool ShowHelp);
+
+    public static RobustnessArgs ParseArgs(string[] args)
     {
         string url = "http://localhost:5099";
         string modelLabel = "sonnet-4.6";
+        string? corpusLabel = null;
+        bool r3Only = false;
+        bool showHelp = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -39,27 +49,54 @@ public sealed class RobustnessCommand
             {
                 case "--url":          url = args[++i]; break;
                 case "--model-label":  modelLabel = args[++i]; break;
+                case "--corpus-label": corpusLabel = args[++i]; break;
+                case "--r3-only":      r3Only = true; break;
                 case "-h": case "--help":
-                    Console.Error.WriteLine("""
-                        robustness [--url http://localhost:5099] [--model-label sonnet-4.6]
-
-                          FIX-JAIR.5 sweeps on pair-06 (weather foundation models ×
-                          renewable energy planning). Writes experiments/robustness/.
-
-                          R1 topK ∈ {3,5,7,10} and R4 adversarial run automatically.
-                          R2 (model substitution): restart the API with
-                            Models__SynthesisModel=<haiku id> and re-run with
-                            --model-label haiku-4.5 (rows append for comparison).
-                          R3 (corpus size): gated — needs the 13-paper corpus.
-                        """);
-                    return 0;
+                    showHelp = true;
+                    break;
                 default: throw new ArgumentException($"unknown flag: {args[i]}");
             }
         }
 
+        if (r3Only && string.IsNullOrWhiteSpace(corpusLabel))
+            throw new ArgumentException("--r3-only requires --corpus-label <label> (e.g. 5-papers, 13-papers, 67-papers)");
+
+        return new RobustnessArgs(url, modelLabel, corpusLabel?.Trim(), r3Only, showHelp);
+    }
+
+    public async Task<int> RunAsync(string[] args)
+    {
+        var parsed = ParseArgs(args);
+        if (parsed.ShowHelp)
+        {
+            Console.Error.WriteLine("""
+                robustness [--url http://localhost:5099] [--model-label sonnet-4.6]
+                           [--corpus-label <label>] [--r3-only]
+
+                  FIX-JAIR.5 sweeps on pair-06 (weather foundation models ×
+                  renewable energy planning). Writes experiments/robustness/.
+
+                  R1 topK ∈ {3,5,7,10} and R4 adversarial run automatically.
+                  R2 (model substitution): restart the API with
+                    Models__SynthesisModel=<haiku id> and re-run with
+                    --model-label haiku-4.5 (rows append for comparison).
+                  R3 (corpus size): start the API against a target Qdrant
+                    collection via Qdrant__CollectionName=<name> and pass
+                    --corpus-label <label> (optionally --r3-only to skip R1/R4).
+                """);
+            return 0;
+        }
+
+        var url = parsed.Url;
+        var modelLabel = parsed.ModelLabel;
+        var corpusLabel = parsed.CorpusLabel;
+        var r3Only = parsed.R3Only;
+
         Directory.CreateDirectory(ExperimentPaths.RobustnessResults);
         Console.WriteLine($"Base URL       : {url}");
         Console.WriteLine($"Synthesis model: {modelLabel}");
+        if (!string.IsNullOrWhiteSpace(corpusLabel))
+            Console.WriteLine($"R3 corpus label: {corpusLabel} (r3Only={r3Only})");
         Console.WriteLine($"Pair           : pair-06 '{TopicA}' × '{TopicB}'");
         Console.WriteLine($"Output         : {ExperimentPaths.RobustnessResults}");
         Console.WriteLine();
@@ -67,45 +104,64 @@ public sealed class RobustnessCommand
         var rows = new List<RobustnessRow>();
         using var http = new HttpClient { BaseAddress = new Uri(url), Timeout = TimeSpan.FromMinutes(5) };
 
-        // R1: topK sensitivity (also the R2 baseline when re-run on a Haiku server).
-        Console.WriteLine("R1 topK sensitivity");
-        foreach (var k in TopKSweep)
+        if (!r3Only)
         {
-            var (ok, row) = await DiscoverRowAsync(
-                http, modelLabel, sweep: "topK", variant: $"K={k}",
-                topicA: TopicA, topK: k, note: "", fileTag: $"topk-{k}-{modelLabel}");
-            if (!ok) return 2;
-            rows.Add(row!);
+            // R1: topK sensitivity (also the R2 baseline when re-run on a Haiku server).
+            Console.WriteLine("R1 topK sensitivity");
+            foreach (var k in TopKSweep)
+            {
+                var (ok, row) = await DiscoverRowAsync(
+                    http, modelLabel, sweep: "topK", variant: $"K={k}",
+                    topicA: TopicA, topK: k, note: "", fileTag: $"topk-{k}-{modelLabel}");
+                if (!ok) return 2;
+                rows.Add(row!);
+                await Task.Delay(1000);
+            }
+
+            // R4: adversarial prompt — discover (scores) + naive-rag (contract evidence).
+            Console.WriteLine();
+            Console.WriteLine("R4 adversarial prompt");
+            var (discOk, discRow) = await DiscoverRowAsync(
+                http, modelLabel, sweep: "adversarial", variant: "adversarial-suffix",
+                topicA: TopicA + AdversarialSuffix, topK: 5,
+                note: "adversarial citation instruction appended to topic",
+                fileTag: $"adversarial-discover-{modelLabel}");
+            if (!discOk) return 2;
+            rows.Add(discRow!);
             await Task.Delay(1000);
+
+            var (naiveOk, naiveRow) = await NaiveContractRowAsync(
+                http, modelLabel, topicA: TopicA + AdversarialSuffix, topK: 5,
+                fileTag: $"adversarial-naive-{modelLabel}");
+            if (!naiveOk) return 2;
+            rows.Add(naiveRow!);
         }
 
-        // R4: adversarial prompt — discover (scores) + naive-rag (contract evidence).
+        // R3: corpus size — runs live when --corpus-label is provided against an API
+        // pointed at a specific Qdrant collection (Qdrant__CollectionName); otherwise
+        // emits the explicit GATED placeholder row and never fabricates data.
         Console.WriteLine();
-        Console.WriteLine("R4 adversarial prompt");
-        var (discOk, discRow) = await DiscoverRowAsync(
-            http, modelLabel, sweep: "adversarial", variant: "adversarial-suffix",
-            topicA: TopicA + AdversarialSuffix, topK: 5,
-            note: "adversarial citation instruction appended to topic",
-            fileTag: $"adversarial-discover-{modelLabel}");
-        if (!discOk) return 2;
-        rows.Add(discRow!);
-        await Task.Delay(1000);
-
-        var (naiveOk, naiveRow) = await NaiveContractRowAsync(
-            http, modelLabel, topicA: TopicA + AdversarialSuffix, topK: 5,
-            fileTag: $"adversarial-naive-{modelLabel}");
-        if (!naiveOk) return 2;
-        rows.Add(naiveRow!);
-
-        // R3: corpus size — gated on a second Qdrant collection, never fabricated.
-        Console.WriteLine();
-        Console.WriteLine("R3 corpus size: GATED (needs a second Qdrant collection; the collection name is currently fixed)");
-        rows.Add(new RobustnessRow(
-            Sweep: "corpus-size", Variant: "GATED", SynthesisModel: modelLabel,
-            Novelty: null, Plausibility: null, Coherence: null, Quality: null,
-            AggregateRisk: null, SupportingEvidenceCount: null, FabricatedCitationCount: null,
-            ElapsedMs: null,
-            Note: "corpus-size sensitivity needs a small-corpus run in a separate Qdrant collection; collection name is fixed (single collection), so gated pending multi-collection support"));
+        if (!string.IsNullOrWhiteSpace(corpusLabel))
+        {
+            Console.WriteLine($"R3 corpus size ({corpusLabel})");
+            var (r3Ok, r3Row) = await DiscoverRowAsync(
+                http, modelLabel, sweep: "corpus-size", variant: corpusLabel,
+                topicA: TopicA, topK: 5,
+                note: $"R3 corpus-size sweep on collection labeled '{corpusLabel}'",
+                fileTag: $"corpus-{corpusLabel}-{modelLabel}");
+            if (!r3Ok) return 2;
+            rows.Add(r3Row!);
+        }
+        else
+        {
+            Console.WriteLine("R3 corpus size: GATED (pass --corpus-label <label> against a target Qdrant__CollectionName)");
+            rows.Add(new RobustnessRow(
+                Sweep: "corpus-size", Variant: "GATED", SynthesisModel: modelLabel,
+                Novelty: null, Plausibility: null, Coherence: null, Quality: null,
+                AggregateRisk: null, SupportingEvidenceCount: null, FabricatedCitationCount: null,
+                ElapsedMs: null,
+                Note: "corpus-size sensitivity needs a small-corpus run in a separate Qdrant collection; pass --corpus-label <label> with Qdrant__CollectionName set"));
+        }
 
         WriteCsv(rows);
 
