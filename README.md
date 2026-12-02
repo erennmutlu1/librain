@@ -63,7 +63,7 @@ LIBRAIN ingests open-access scientific papers from arXiv, builds a semantically-
 LIBRAIN is built to be used and extended, not only read:
 
 - **Run it on your own corpus.** Drop your PDFs into `data/papers/`, ingest, and get citation-grounded synthesis or cross-domain Discovery hypotheses over your own literature. No code changes needed.
-- **Reuse the auditable-RAG components.** The structural citation-validation contract, the `novelClaim` speculation fence, the per-sentence `ClaimValidatorAgent`, the deterministic `RecursiveChunker`, the UUIDv5 chunk-id scheme, and the correlation-ID audit layer are independent pieces you can lift into other .NET RAG systems.
+- **Reuse the auditable-RAG components.** The structural citation-validation contract, the `novelClaim` speculation fence, the per-sentence `ClaimValidatorAgent`, the deterministic `RecursiveChunker`, the UUIDv5 chunk-id scheme, and the correlation-ID audit layer are independent pieces you can lift into other .NET RAG systems. See the standalone, zero-key runnable example in [`examples/ContractVerification/`](examples/ContractVerification/) (`dotnet run --project examples/ContractVerification`).
 - **Swap the model without touching code.** Set `Models:SynthesisModel` to run model-substitution studies (for example Sonnet vs Haiku) on the same pipeline.
 - **Benchmark your own RAG variant.** The three-system harness (LIBRAIN, Naive-RAG, Single-LLM) plus the experiment CLI scores any configuration on the same four-axis rubric, so you can drop in a new system and compare on equal footing.
 - **Reuse the evaluation helpers.** The scoring, novelty, fabrication-counting, and inter-rater-agreement functions are pure, dependency-free, and unit-tested, so they work on outputs from other systems.
