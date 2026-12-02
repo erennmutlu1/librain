@@ -113,7 +113,7 @@ That pilot was then extended to a full replication: two independent blinded thre
 | Orchestration | Plain C# agents + ASP.NET Core DI (no agent framework) |
 | PDF parsing | PdfPig |
 | Observability | Application Insights, structured logging |
-| Hosting | Azure Container Apps (API), Azure Static Web Apps (frontend) |
+| Hosting | Render (`render.yaml`, public API at `librain.onrender.com`) + GitHub Pages (frontend at `librain.erenmutlu.me`); Docker Compose for self-hosting |
 
 ---
 
@@ -264,7 +264,7 @@ All four citations resolved to chunks from `2005.11401` (Lewis et al., the RAG p
 - [x] **Hardening**: fail-closed claim validation, one shared Discovery contract for both providers, retries, replay tests over every committed result, run history, progress streaming, arXiv ingest, API key + rate limit (see [`CHANGELOG.md`](CHANGELOG.md))
 - [x] **Phase 3.B (local)**: web UI (Library, Ask, Discover, Compare, History) with live progress, and Docker Compose for the whole stack
 - [x] **New discoveries (2026-11-18)**: 46 Discovery runs on new topic pairs in nine fields (incl. football, sport, web development, programming languages, future jobs), 14 featured with plain-language write-ups; bilingual explainer in [`docs/LIBRAIN-discoveries-explained.pdf`](docs/LIBRAIN-discoveries-explained.pdf)
-- [ ] **Phase 3.B (hosted)**: public deployment (Azure Container Apps + Static Web Apps, or any container host)
+- [x] **Phase 3.B (hosted)**: public deployment live at [librain.erenmutlu.me](https://librain.erenmutlu.me) (GitHub Pages frontend + Render read-only API via `render.yaml`; see [`deploy/README.md`](deploy/README.md))
 
 See [`PROJECT_PLAN.md`](PROJECT_PLAN.md) for detailed scope.
 
@@ -302,6 +302,7 @@ Every numeric claim in the companion paper is backed by a runnable command + a c
 | **Inter-rater agreement** (Cohen/Fleiss/Krippendorff, offline) | `dotnet run --project LIBRAIN.Experiments -- human-eval` | `experiments/human-eval/agreement.csv` |
 | **3-system OpenAI-judge** (judge-substitution cross-check) | `dotnet run --project LIBRAIN.Experiments -- score-systems --model gpt-4o-mini` | `experiments/baseline-comparison/results/openai-judged-*.csv` |
 | **Experiment 8** Discovery in new fields (46 runs) | tables: `python3 scripts/summarize_discoveries.py` (offline); runs: `python3 scripts/run_discoveries.py --pairs experiments/<batch>/pairs.json …` (paid, ~US$0.07/run) | `experiments/featured-discoveries/`, `experiments/new-areas-discoveries/` (runs, `token-usage.csv`, `ranking.csv`, `featured.json`) |
+| **Statistical Verification** (SDs, paired Wilcoxon $p$-values, RQ3 factorial) | `python3 scripts/verify_paper_stats.py` (offline, zero deps) | stdout (verifies baseline, human-eval & RQ3 numbers) |
 | **Cross-run consistency study** (Phase 2.5, N=5) | `scripts/cross-run-study.sh --runs 5` | stdout (per-axis mean ± std + classification verdict) |
 
 ### Prerequisites

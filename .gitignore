@@ -503,3 +503,6 @@ docs/jair-revision/
 **/data/*.db
 **/data/*.db-shm
 **/data/*.db-wal
+
+# Local journal submission bundle (keep out of public repo until publication)
+submission/
